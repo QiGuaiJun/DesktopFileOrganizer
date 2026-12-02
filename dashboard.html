@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>桌面整理控制台</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #f1f5f9;
+    color: #0f172a;
+    min-height: 100vh;
+  }
+  header {
+    background: #1e293b;
+    color: #fff;
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { font-size: 20px; font-weight: 600; }
+  header .sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .btn {
+    border: none; border-radius: 8px; padding: 10px 18px;
+    font-size: 14px; cursor: pointer; transition: all .15s;
+    font-weight: 600;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-ghost { background: #e2e8f0; color: #334155; }
+  .btn-ghost:hover { background: #cbd5e1; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab {
+    padding: 10px 22px; border-radius: 10px; background: #fff;
+    color: #475569; cursor: pointer; font-size: 14px; font-weight: 600;
+    border: 1px solid #e2e8f0; transition: all .15s;
+  }
+  .tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .tab:hover:not(.active) { background: #eff6ff; }
+
+  .card {
+    background: #fff; border-radius: 14px; padding: 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06); margin-bottom: 18px;
+  }
+  .card h2 { font-size: 16px; margin-bottom: 14px; color: #1e293b; }
+  .card h2 .hint { font-size: 12px; color: #94a3b8; font-weight: 400; margin-left: 6px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .stat {
+    background: #f8fafc; border-radius: 10px; padding: 16px;
+    border: 1px solid #e2e8f0;
+  }
+  .stat .num { font-size: 26px; font-weight: 700; color: #2563eb; }
+  .stat .lbl { font-size: 12px; color: #64748b; margin-top: 4px; }
+
+  .chart-row { display: flex; align-items: flex-end; gap: 8px; height: 140px; margin-top: 8px; }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar { width: 60%; background: #3b82f6; border-radius: 4px 4px 0 0; min-height: 2px; transition: height .3s; }
+  .bar-label { font-size: 10px; color: #64748b; margin-top: 6px; white-space: nowrap; }
+
+  .h-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .h-bar-name { width: 110px; font-size: 13px; color: #334155; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .h-bar-track { flex: 1; background: #f1f5f9; border-radius: 6px; height: 18px; overflow: hidden; }
+  .h-bar { height: 100%; background: linear-gradient(90deg,#3b82f6,#60a5fa); border-radius: 6px; min-width: 2px; }
+  .h-bar-num { width: 40px; font-size: 12px; color: #64748b; }
+
+  .cat-item {
+    border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px;
+    margin-bottom: 12px; background: #f8fafc;
+  }
+  .cat-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .cat-name {
+    font-size: 15px; font-weight: 700; color: #1e293b;
+    border: 1px dashed #cbd5e1; background: #fff; border-radius: 6px;
+    padding: 4px 10px; width: 130px;
+  }
+  .cat-name.editing { border-color: #2563eb; outline: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+  .chip {
+    background: #e0e7ff; color: #3730a3; border-radius: 20px;
+    padding: 4px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip .rm { cursor: pointer; color: #7c3aed; font-weight: 700; }
+  .chip .rm:hover { color: #dc2626; }
+  .add-ext { display: flex; gap: 6px; margin-top: 4px; }
+  .add-ext input {
+    border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 10px; font-size: 13px; width: 130px;
+  }
+  .add-ext input:focus { outline: none; border-color: #2563eb; }
+
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;
+    border-radius: 20px; padding: 8px 16px; font-size: 14px; font-weight: 600;
+  }
+  .status-pill.off { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; }
+  .status-pill.off .dot { background: #ef4444; }
+
+  .log-box {
+    background: #0f172a; color: #cbd5e1; border-radius: 10px;
+    padding: 14px; font-family: Consolas, monospace; font-size: 12px;
+    max-height: 380px; overflow-y: auto; line-height: 1.7; white-space: pre-wrap;
+  }
+  .log-line { border-bottom: 1px solid #1e293b; padding: 2px 0; }
+
+  #toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1e293b; color: #fff; padding: 12px 22px; border-radius: 10px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s;
+    box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 999; max-width: 90%;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.ok { background: #15803d; }
+  #toast.err { background: #b91c1c; }
+
+  .result-box {
+    margin-top: 14px; background: #eff6ff; border: 1px solid #bfdbfe;
+    border-radius: 10px; padding: 14px; font-size: 13px; line-height: 1.8; display: none;
+  }
+  .result-box.show { display: block; }
+  .hidden { display: none; }
+  .muted { color: #94a3b8; font-size: 12px; }
+  footer { text-align: center; color: #94a3b8; font-size: 12px; padding: 24px 0 40px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📂 桌面整理控制台</h1>
+    <div class="sub" id="sched-line">正在读取定时任务状态…</div>
+  </div>
+  <button class="btn btn-success" id="btn-run" onclick="runOrganize()">🚀 立即整理桌面</button>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" data-tab="overview" onclick="switchTab('overview')">概览统计</div>
+    <div class="tab" data-tab="rules" onclick="switchTab('rules')">分类规则</div>
+    <div class="tab" data-tab="skip" onclick="switchTab('skip')">跳过设置</div>
+    <div class="tab" data-tab="sched" onclick="switchTab('sched')">定时任务</div>
+    <div class="tab" data-tab="log" onclick="switchTab('log')">运行日志</div>
+  </div>
+
+  <!-- 概览统计 -->
+  <div class="tab-panel" id="panel-overview">
+    <div class="card">
+      <h2>整理总览</h2>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat"><div class="num" id="st-total">-</div><div class="lbl">累计移动文件</div></div>
+        <div class="stat"><div class="num" id="st-today">-</div><div class="lbl">今日移动</div></div>
+        <div class="stat"><div class="num" id="st-skip">-</div><div class="lbl">累计跳过</div></div>
+        <div class="stat"><div class="num" id="st-cats">-</div><div class="lbl">分类文件夹数</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>每日移动量<span class="hint">按整理日期聚合</span></h2>
+      <div class="chart-row" id="daily-chart"></div>
+    </div>
+    <div class="card">
+      <h2>文件整理 · 各分类文件数</h2>
+      <div id="folder-bars"></div>
+    </div>
+  </div>
+
+  <!-- 分类规则 -->
+  <div class="tab-panel hidden" id="panel-rules">
+    <div class="card">
+      <h2>分类规则<span class="hint">新增分类、增删扩展名，保存后立即生效</span></h2>
+      <div id="cat-list"></div>
+      <div class="row" style="margin-top:14px; justify-content: space-between;">
+        <button class="btn btn-ghost btn-sm" onclick="addCategory()">＋ 新增分类</button>
+        <button class="btn btn-primary" onclick="saveConfig()">💾 保存分类设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 跳过设置 -->
+  <div class="tab-panel hidden" id="panel-skip">
+    <div class="card">
+      <h2>跳过扩展名<span class="hint">这些文件不会被移动（下载中/临时/快捷方式等）</span></h2>
+      <div class="chips" id="skip-chips" style="margin-bottom:10px;"></div>
+      <div class="add-ext">
+        <input id="skip-new" placeholder="输入扩展名，如 .tmp">
+        <button class="btn btn-ghost btn-sm" onclick="addSkipExt()">添加</button>
+      </div>
+      <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" onclick="saveConfig()">💾 保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 定时任务 -->
+  <div class="tab-panel hidden" id="panel-sched">
+    <div class="card">
+      <h2>每晚 17:00 自动整理</h2>
+      <div class="row" style="margin-bottom:16px;">
+        <span class="status-pill" id="sched-pill"><span class="dot"></span><span id="sched-status">-</span></span>
+      </div>
+      <div class="row" style="margin-bottom:16px;">
+        <div style="font-size:13px;color:#475569;">下次运行：<b id="sched-next">-</b></div>
+      </div>
+      <div class="row">
+        <button class="btn btn-success" id="btn-sched-enable" onclick="setSched(true)">开启定时整理</button>
+        <button class="btn btn-danger" id="btn-sched-disable" onclick="setSched(false)">暂停定时整理</button>
+      </div>
+      <p class="muted" style="margin-top:14px;">定时整理开启时，每晚 17:00 自动整理桌面，并在完成后向飞书群发送汇总通知；手动整理不会发消息。</p>
+    </div>
+  </div>
+
+  <!-- 日志 -->
+  <div class="tab-panel hidden" id="panel-log">
+    <div class="card">
+      <h2>运行日志<span class="hint">最近 100 条</span></h2>
+      <div class="log-box" id="log-box"></div>
+      <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+        <button class="btn btn-ghost btn-sm" onclick="loadLog()">刷新</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-box" id="result-box"></div>
+  <footer>桌面自动整理工具 · 本地运行 · 数据不离开你的电脑</footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let CONFIG = null;
+
+function $(id){ return document.getElementById(id); }
+function toast(msg, type){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show " + (type||"");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{ t.className=""; }, 2600);
+}
+
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.tab===name));
+  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.add("hidden"));
+  $("panel-" + name).classList.remove("hidden");
+  if(name==="overview") loadStats();
+  if(name==="log") loadLog();
+}
+
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  return r.json();
+}
+
+/* ---------- 概览统计 ---------- */
+async function loadStats(){
+  const d = await api("/api/stats");
+  const daily = d.daily || [];
+  const folders = d.folders || [];
+  let total=0, today=0, skip=0;
+  const now = new Date();
+  const todayStr = now.getFullYear() + "-" +
+    String(now.getMonth()+1).padStart(2,"0") + "-" +
+    String(now.getDate()).padStart(2,"0");
+  daily.forEach(x=>{
+    total += x.moved; skip += x.skipped;
+    if(x.date === todayStr) today += x.moved;
+  });
+  $("st-total").textContent = total;
+  $("st-today").textContent = today;
+  $("st-skip").textContent = skip;
+  $("st-cats").textContent = folders.length;
+
+  // 每日柱状图（最近 7 天）
+  const last = daily.slice(-7);
+  const max = Math.max(1, ...last.map(x=>x.moved));
+  const chart = $("daily-chart");
+  chart.innerHTML = "";
+  last.forEach(x=>{
+    const wrap = document.createElement("div");
+    wrap.className = "bar-wrap";
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    bar.style.height = Math.max(2, Math.round(x.moved/max*110)) + "px";
+    bar.title = x.date + " 移动 " + x.moved + " 跳过 " + x.skipped;
+    const lab = document.createElement("div");
+    lab.className = "bar-label";
+    lab.textContent = x.date.slice(5) + "\n" + x.moved;
+    wrap.appendChild(bar); wrap.appendChild(lab);
+    chart.appendChild(wrap);
+  });
+  if(last.length===0){
+    chart.innerHTML = '<div class="muted">暂无整理记录，点击右上角“立即整理桌面”开始</div>';
+  }
+
+  // 桌面文件夹分布
+  const fb = $("folder-bars");
+  fb.innerHTML = "";
+  const maxFiles = Math.max(1, ...folders.map(f=>f.files));
+  folders.forEach(f=>{
+    const row = document.createElement("div");
+    row.className = "h-bar-row";
+    const name = document.createElement("div");
+    name.className = "h-bar-name"; name.textContent = f.name; name.title = f.name;
+    const track = document.createElement("div");
+    track.className = "h-bar-track";
+    const bar = document.createElement("div");
+    bar.className = "h-bar";
+    bar.style.width = Math.max(2, Math.round(f.files/maxFiles*100)) + "%";
+    track.appendChild(bar);
+    const num = document.createElement("div");
+    num.className = "h-bar-num"; num.textContent = f.files;
+    row.appendChild(name); row.appendChild(track); row.appendChild(num);
+    fb.appendChild(row);
+  });
+}
+
+/* ---------- 分类规则 ---------- */
+async function loadConfig(){
+  CONFIG = await api("/api/config");
+  renderRules();
+  renderSkip();
+}
+
+function renderRules(){
+  const list = $("cat-list");
+  list.innerHTML = "";
+  const cats = CONFIG.categories || {};
+  Object.keys(cats).forEach(name=>{
+    list.appendChild(buildCatItem(name, cats[name]));
+  });
+}
+
+function buildCatItem(name, exts){
+  const div = document.createElement("div");
+  div.className = "cat-item";
+  div.dataset.cat = name;
+
+  const head = document.createElement("div");
+  head.className = "cat-head";
+
+  const input = document.createElement("input");
+  input.className = "cat-name";
+  input.value = name;
+  input.title = "点击可重命名分类";
+  input.addEventListener("focus", ()=>input.classList.add("editing"));
+  input.addEventListener("blur", ()=>{ input.classList.remove("editing"); renameCategory(name, input.value); });
+
+  const chips = document.createElement("div");
+  chips.className = "chips";
+  chips.dataset.role = "chips";
+  (exts||[]).forEach(ext=>chips.appendChild(buildChip(ext, div)));
+
+  const delBtn = document.createElement("button");
+  delBtn.className = "btn btn-danger btn-sm";
+  delBtn.textContent = "删除分类";
+  delBtn.onclick = ()=>{ deleteCategory(name); };
+
+  head.appendChild(input); head.appendChild(chips); head.appendChild(delBtn);
+
+  const addRow = document.createElement("div");
+  addRow.className = "add-ext";
+  const addInput = document.createElement("input");
+  addInput.placeholder = "添加扩展名，如 .png";
+  addInput.addEventListener("keydown", e=>{ if(e.key==="Enter") addExtToCat(div, addInput); });
+  const addBtn = document.createElement("button");
+  addBtn.className = "btn btn-ghost btn-sm";
+  addBtn.textContent = "添加";
+  addBtn.onclick = ()=>addExtToCat(div, addInput);
+  addRow.appendChild(addInput); addRow.appendChild(addBtn);
+
+  div.appendChild(head); div.appendChild(addRow);
+  return div;
+}
+
+function buildChip(ext, catItem){
+  const chip = document.createElement("span");
+  chip.className = "chip";
+  const span = document.createElement("span");
+  span.textContent = ext;
+  const rm = document.createElement("span");
+  rm.className = "rm";
+  rm.textContent = "×";
+  rm.title = "移除";
+  rm.onclick = ()=>chip.remove();
+  chip.appendChild(span); chip.appendChild(rm);
+  return chip;
+}
+
+function addExtToCat(catItem, input){
+  const v = input.value.trim();
+  if(!v) return;
+  if(!v.startsWith(".")) { input.value = "." + v; }
+  const val = input.value.trim().toLowerCase();
+  const chips = catItem.querySelector('[data-role="chips"]');
+  // 去重
+  const exist = [...chips.querySelectorAll(".chip span")].some(s=>s.textContent===val);
+  if(exist){ toast("该扩展名已存在", "err"); return; }
+  chips.appendChild(buildChip(val, catItem));
+  input.value = "";
+}
+
+function addCategory(){
+  const list = $("cat-list");
+  const div = buildCatItem("新分类", []);
+  list.appendChild(div);
+  const input = div.querySelector(".cat-name");
+  input.focus(); input.select();
+}
+
+function renameCategory(oldName, newName){
+  if(!CONFIG.categories) CONFIG.categories = {};
+  const cats = CONFIG.categories;
+  if(newName && newName !== oldName){
+    if(cats[newName] !== undefined){ toast("分类名已存在", "err"); return; }
+    cats[newName] = cats[oldName] || [];
+    delete cats[oldName];
+  }
+}
+
+function deleteCategory(name){
+  if(!CONFIG.categories || !CONFIG.categories[name]) return;
+  if(CONFIG.categories[name] && CONFIG.categories[name].length){
+    if(!confirm("分类“"+name+"”包含 "+CONFIG.categories[name].length+" 个扩展名，确定删除该分类？")) return;
+  }
+  delete CONFIG.categories[name];
+  renderRules();
+}
+
+/* ---------- 跳过设置 ---------- */
+function renderSkip(){
+  const chips = $("skip-chips");
+  chips.innerHTML = "";
+  (CONFIG.skip_extensions || []).forEach(ext=>{
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    const s = document.createElement("span"); s.textContent = ext;
+    const rm = document.createElement("span");
+    rm.className = "rm"; rm.textContent = "×";
+    rm.onclick = ()=>chip.remove();
+    chip.appendChild(s); chip.appendChild(rm);
+    chips.appendChild(chip);
+  });
+}
+
+function addSkipExt(){
+  const input = $("skip-new");
+  let v = input.value.trim();
+  if(!v) return;
+  if(!v.startsWith(".")) v = "." + v;
+  v = v.toLowerCase();
+  if(!CONFIG.skip_extensions) CONFIG.skip_extensions = [];
+  if(CONFIG.skip_extensions.includes(v)){ toast("已存在", "err"); return; }
+  CONFIG.skip_extensions.push(v);
+  renderSkip();
+  input.value = "";
+}
+
+/* ---------- 保存配置 ---------- */
+async function saveConfig(){
+  // 从 DOM 收集分类与扩展名
+  const cats = {};
+  document.querySelectorAll(".cat-item").forEach(item=>{
+    const name = item.querySelector(".cat-name").value.trim();
+    const exts = [...item.querySelectorAll('[data-role="chips"] .chip span')].map(s=>s.textContent);
+    if(name) cats[name] = exts;
+  });
+  CONFIG.categories = cats;
+  // 收集跳过扩展名
+  CONFIG.skip_extensions = [...document.querySelectorAll("#skip-chips .chip span")].map(s=>s.textContent);
+
+  const r = await api("/api/config", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(CONFIG)
+  });
+  if(r.ok){
+    toast("设置已保存，立即生效");
+    CONFIG = await api("/api/config");
+  } else {
+    toast("保存失败：" + (r.error||""), "err");
+  }
+}
+
+/* ---------- 一键整理 ---------- */
+async function runOrganize(){
+  const btn = $("btn-run");
+  btn.disabled = true; btn.textContent = "整理中…";
+  const box = $("result-box");
+  box.classList.remove("show");
+  try{
+    const r = await api("/api/organize", {method:"POST"});
+    if(r.ok){
+      const res = r.result;
+      const detail = Object.entries(res.moved).filter(([,v])=>v>0).map(([k,v])=>k+" "+v).join("、");
+      box.innerHTML =
+        "<b>✅ 整理完成</b><br>" +
+        "移动 <b>" + res.moved_total + "</b> 个文件，跳过 <b>" + res.skipped + "</b> 个" +
+        (detail ? "<br>明细：" + detail : "") +
+        (res.errors && res.errors.length ? "<br><span style='color:#b91c1c'>错误 " + res.errors.length + " 个</span>" : "");
+      box.classList.add("show");
+      toast("整理完成：移动 " + res.moved_total + " 个文件");
+      loadStats();
+    } else {
+      box.innerHTML = "<b style='color:#b91c1c'>整理失败</b><br>" + (r.error||"未知错误");
+      box.classList.add("show");
+      toast("整理失败", "err");
+    }
+  }catch(e){
+    toast("请求失败：" + e.message, "err");
+  }
+  btn.disabled = false; btn.textContent = "🚀 立即整理桌面";
+}
+
+/* ---------- 定时任务 ---------- */
+async function loadSched(){
+  const s = await api("/api/scheduled");
+  const pill = $("sched-pill");
+  pill.classList.toggle("off", !s.enabled);
+  $("sched-status").textContent = s.status;
+  $("sched-next").textContent = s.next_run;
+  $("sched-line").textContent = "定时整理：" + s.status + (s.next_run!=="未知" ? " · 下次运行 " + s.next_run : "");
+}
+
+async function setSched(enable){
+  const r = await api("/api/scheduled", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({action: enable ? "enable" : "disable"})
+  });
+  if(r.ok){
+    toast(enable ? "已开启每晚 17:00 自动整理" : "已暂停定时整理");
+    loadSched();
+  } else {
+    toast("操作失败：" + (r.message||""), "err");
+  }
+}
+
+/* ---------- 日志 ---------- */
+async function loadLog(){
+  const r = await api("/api/log?n=100");
+  const box = $("log-box");
+  box.innerHTML = "";
+  (r.lines||[]).forEach(line=>{
+    const d = document.createElement("div");
+    d.className = "log-line";
+    d.textContent = line;
+    box.appendChild(d);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- 初始化 ---------- */
+(async function init(){
+  try{
+    await loadConfig();
+  }catch(e){ toast("连接本地服务失败："+e.message, "err"); }
+  loadStats();
+  loadSched();
+})();
+</script>
+</body>
+</html>

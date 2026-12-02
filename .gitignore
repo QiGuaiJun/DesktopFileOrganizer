@@ -1,0 +1,11 @@
+# 运行缓存与日志
+__pycache__/
+*.pyc
+*.log
+
+# 本地敏感配置（含飞书 Webhook 地址），不入库
+config.json
+
+# 系统文件
+Thumbs.db
+desktop.ini
